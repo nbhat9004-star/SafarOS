@@ -530,9 +530,9 @@ function EarlyAccess({ plan }) {
       <div className="absolute inset-0 bg-gradient-to-r from-slate-950 via-slate-950/90 to-slate-950/60" />
       <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-6 lg:grid-cols-2">
         <Reveal>
-          <span className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-300">{isArabic?'التسجيل المبكر':'Instant demo access'}</span>
+          <span className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-300">{isArabic?'دخول تجريبي فوري':'Instant demo access'}</span>
           <h2 className="mt-3 text-balance text-3xl font-bold tracking-tight text-white sm:text-5xl">{isArabic ? <>احصل على مساحة تجريبية خاصة بك على <span className={WARM}>SafarOS.</span></> : <>Get your own <span className={WARM}>SafarOS demo workspace.</span></>}</h2>
-          <p className="mt-4 max-w-lg text-base leading-relaxed text-white/70 sm:text-lg">{isArabic?'أدخل بياناتك وسننشىء مساحة تجريبية خاصة بك ونرسل تفاصيل تسجيل الدخول إلى بريدك الإلكتروني تلقائياً.':<>Enter your details and we&apos;ll create a separate demo workspace for your agency. Your login details will arrive by email automatically.</>}</p>
+          <p className="mt-4 max-w-lg text-base leading-relaxed text-white/70 sm:text-lg">{isArabic?'أدخل بياناتك وسننشئ مساحة تجريبية خاصة بك ونرسل تفاصيل تسجيل الدخول إلى بريدك الإلكتروني تلقائياً.':<>Enter your details and we&apos;ll create a separate demo workspace for your agency. Your login details will arrive by email automatically.</>}</p>
           <ul className="mt-7 space-y-3 text-sm text-white/80">
             {(isArabic?['مساحة تجريبية مستقلة خاصة بك','تفاصيل الدخول تصلك مباشرة إلى بريدك','سبعة أيام لاستكشاف SafarOS']:['A separate demo workspace just for you','Your login details delivered to your inbox','Seven days to explore SafarOS at your own pace']).map((t) => (
               <li key={t} className="flex items-center gap-3"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-amber-400/15 text-amber-300"><Check className="h-3.5 w-3.5" /></span>{t}</li>
@@ -549,7 +549,7 @@ function EarlyAccess({ plan }) {
                   <h3 className="mt-5 text-2xl font-bold text-slate-900">{isArabic?'تم تجهيز حسابك التجريبي!':'Your demo account is ready!'}</h3>
                   <p className="mx-auto mt-2 max-w-sm text-sm text-slate-600">{isArabic?`شكراً ${f.name.split(' ')[0] || ''}. أرسلنا تفاصيل الدخول الخاصة بك إلى `:`Thanks, ${f.name.split(' ')[0] || 'there'}. We sent your unique demo login details to `}<b dir="ltr">{f.email}</b>{isArabic?'. تحقق من بريدك الإلكتروني.':' Check your inbox for your temporary password and seven-day access.'}</p>
                   <div className="mt-6 flex flex-wrap justify-center gap-3">
-                    <a href="/signup" className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">{isArabic?'ابدأ التجربة المجانية الآن':'Start free trial now'} <ArrowRight className="h-4 w-4" /></a>
+                    <a href="/login" className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">{isArabic?'افتح مساحة العمل التجريبية':'Open demo workspace'} <ArrowRight className="h-4 w-4" /></a>
                     <button onClick={() => { setF(EMPTY); setState('idle'); }} className="rounded-full px-4 py-2.5 text-sm font-medium text-slate-500 hover:text-slate-900">{isArabic?'إرسال طلب آخر':'Send another'}</button>
                   </div>
                 </motion.div>
