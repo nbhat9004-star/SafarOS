@@ -2805,6 +2805,7 @@ async function earlyAccessSubmit(db, body, request) {
 
   let agencyCreated = false;
   let userCreated = false;
+  let emailSent = false;
   try {
     await db.collection('agencies').insertOne(agency);
     agencyCreated = true;
@@ -2836,12 +2837,13 @@ async function earlyAccessSubmit(db, body, request) {
       await db.collection('earlyAccessRequests').updateOne({ id: requestId }, { $set: { emailStatus: 'failed', emailError: sent.error || 'Email delivery failed', updatedAt: new Date().toISOString() } });
       throw new Error(sent.error || 'Could not send the demo email. Please try again.');
     }
-    await db.collection('earlyAccessRequests').updateOne({ id: requestId }, { $set: { emailStatus: 'sent', emailSentAt: new Date().toISOString(), updatedAt: new Date().toISOString() } });
+    emailSent = true;
+    await db.collection('earlyAccessRequests').updateOne({ id: requestId }, { $set: { emailStatus: 'sent', emailSentAt: new Date().toISOString(), updatedAt: new Date().toISOString() } }).catch((e) => console.warn('[safaros] demo lead status update failed:', e?.message || 'unknown error'));
     return json({ ok: true, message: 'Your demo account is ready. Check your inbox for the login details.', expiresAt }, 201);
   } catch (e) {
     // Roll back provisioned access if the credential email could not be delivered.
-    if (userCreated) await db.collection('users').deleteOne({ id: userId }).catch(() => {});
-    if (agencyCreated) await db.collection('agencies').deleteOne({ id: agencyId }).catch(() => {});
+    if (!emailSent && userCreated) await db.collection('users').deleteOne({ id: userId }).catch(() => {});
+    if (!emailSent && agencyCreated) await db.collection('agencies').deleteOne({ id: agencyId }).catch(() => {});
     if (e?.message?.includes('duplicate key')) return err('A SafarOS account already exists for this email. Please sign in or use another email.', 409);
     console.error('[safaros] demo request failed:', e?.message || 'unknown error');
     return err('We could not create and email your demo account right now. Please try again shortly.', 502);
