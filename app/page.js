@@ -534,7 +534,7 @@ function EarlyAccess({ plan }) {
           <h2 className="mt-3 text-balance text-3xl font-bold tracking-tight text-white sm:text-5xl">{isArabic ? <>احصل على مساحة تجريبية خاصة بك على <span className={WARM}>SafarOS.</span></> : <>Get your own <span className={WARM}>SafarOS demo workspace.</span></>}</h2>
           <p className="mt-4 max-w-lg text-base leading-relaxed text-white/70 sm:text-lg">{isArabic?'أدخل بياناتك وسننشىء مساحة تجريبية خاصة بك ونرسل تفاصيل تسجيل الدخول إلى بريدك الإلكتروني تلقائياً.':<>Enter your details and we&apos;ll create a separate demo workspace for your agency. Your login details will arrive by email automatically.</>}</p>
           <ul className="mt-7 space-y-3 text-sm text-white/80">
-            {(isArabic?['مساحة تجريبية خاصة مع بيانات تجريبية','تفاصيل الدخول تصلك مباشرة إلى بريدك','سبعة أيام لاستكشاف SafarOS']:['A personal demo workspace with sample data','Your login details delivered to your inbox','Seven days to explore SafarOS at your own pace']).map((t) => (
+            {(isArabic?['مساحة تجريبية مستقلة خاصة بك','تفاصيل الدخول تصلك مباشرة إلى بريدك','سبعة أيام لاستكشاف SafarOS']:['A separate demo workspace just for you','Your login details delivered to your inbox','Seven days to explore SafarOS at your own pace']).map((t) => (
               <li key={t} className="flex items-center gap-3"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-amber-400/15 text-amber-300"><Check className="h-3.5 w-3.5" /></span>{t}</li>
             ))}
           </ul>
@@ -579,7 +579,7 @@ function EarlyAccess({ plan }) {
                   {error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-600" data-testid="ea-error">{error}</p>}
                   <button type="submit" disabled={state === 'sending'} data-testid="ea-submit"
                     className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 py-3 text-sm font-semibold text-slate-950 shadow-lg shadow-orange-500/25 transition hover:brightness-110 disabled:opacity-70">
-                    {state === 'sending' ? <><Loader2 className="h-4 w-4 animate-spin" /> {isArabic?'جارٍ الإرسال…':'Sending…'}</> : <>{isArabic?'طلب التسجيل المبكر':'Request early access'} <ArrowRight className="h-4 w-4" /></>}
+                    {state === 'sending' ? <><Loader2 className="h-4 w-4 animate-spin" /> {isArabic?'جارٍ الإرسال…':'Sending…'}</> : <>{isArabic?'إرسال تفاصيل الدخول':'Email my demo login'} <ArrowRight className="h-4 w-4" /></>}
                   </button>
                   <p className="text-center text-[11px] text-slate-400">{isArabic?'نستخدم بياناتك لإنشاء حسابك التجريبي وإرسال تفاصيل الدخول.':'We use your details to create and deliver your SafarOS demo account.'}</p>
                 </motion.form>
