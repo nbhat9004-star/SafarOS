@@ -5,7 +5,7 @@ import { NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { v4 as uuidv4 } from 'uuid';
 import { getDb } from '@/lib/db';
-import { loadEmailSettings, emailSettingsView, validateEmailSettingsInput, sendEmail, emailLayout, EMAIL_ADDR_RE, isEmailConfigured, isAgencyEmailConfigured } from '@/lib/email';
+import { loadEmailSettings, emailSettingsView, validateEmailSettingsInput, sendEmail, emailLayout, escapeHtml, configuredBaseUrl, EMAIL_ADDR_RE, isEmailConfigured, isAgencyEmailConfigured } from '@/lib/email';
 import { requestPasswordReset, completePasswordReset, sendPasswordChangedNotice, GENERIC_RESET_MESSAGE } from '@/lib/password-reset';
 import {
   COOKIE_NAME, PORTAL_COOKIE, PLATFORM_COOKIE, hashPassword, verifyPassword, signSession, getSession,
@@ -2743,38 +2743,110 @@ const EARLY_ACCESS_PLANS = ['trial', 'starter', 'professional', 'enterprise', 'n
 const EARLY_ACCESS_TEAM_SIZES = ['1', '2-5', '6-20', '21-50', '50+'];
 const EA_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-async function earlyAccessSubmit(db, body) {
+async function earlyAccessSubmit(db, body, request) {
   // Honeypot: bots fill hidden "website" field. Pretend success, store nothing.
   if (body.website) return json({ ok: true });
   const name = str(body.name, 120).trim();
   const email = str(body.email, 160).trim().toLowerCase();
+  const agencyName = str(body.agencyName, 160).trim() || `${name}'s Demo Agency`;
   if (!name) return err('Please enter your name');
   if (!email || !EA_EMAIL_RE.test(email)) return err('Please enter a valid email address');
-  const plan = EARLY_ACCESS_PLANS.includes(String(body.interestedPlan || '')) ? String(body.interestedPlan) : 'not_sure';
-  const teamSize = EARLY_ACCESS_TEAM_SIZES.includes(String(body.teamSize || '')) ? String(body.teamSize) : '';
-  const now = new Date().toISOString();
-  // De-duplicate: same email within 24h updates the existing request instead of creating a new one.
-  const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
-  const existing = await db.collection('earlyAccessRequests').findOne({ email, createdAt: { $gte: since } });
-  const fields = {
-    name, email,
-    phone: str(body.phone, 40).trim(),
-    agencyName: str(body.agencyName, 160).trim(),
-    city: str(body.city, 120).trim(),
-    teamSize, interestedPlan: plan,
-    message: str(body.message, 2000).trim(),
-  };
-  if (existing) {
-    // Only overwrite with values the visitor actually filled in this time.
-    const changes = Object.fromEntries(Object.entries(fields).filter(([k, v]) => v && !(k === 'interestedPlan' && v === 'not_sure')));
-    await db.collection('earlyAccessRequests').updateOne({ id: existing.id }, { $set: { ...changes, updatedAt: now } });
-    return json({ ok: true, id: existing.id, updated: true });
-  }
-  const doc = { id: uuidv4(), ...fields, status: 'new', source: 'landing_page', createdAt: now, updatedAt: now };
-  await db.collection('earlyAccessRequests').insertOne(doc);
-  return json({ ok: true, id: doc.id }, 201);
-}
 
+  // Demo credentials can only be issued when the platform email sender and trusted app URL are configured.
+  if (!(await isEmailConfigured(db))) return err('Demo email delivery is not configured yet. Please contact SafarOS support.', 503);
+  const baseUrl = await configuredBaseUrl(db);
+  if (!baseUrl) return err('SafarOS application URL is not configured for demo emails. Please contact support.', 503);
+
+  const ip = clientIp(request);
+  const nowDate = new Date();
+  const now = nowDate.toISOString();
+  const dayAgo = new Date(nowDate.getTime() - 24 * 60 * 60 * 1000).toISOString();
+  if (ip) {
+    const recentFromIp = await db.collection('earlyAccessRequests').countDocuments({
+      source: 'demo_request', ip, createdAt: { $gte: dayAgo },
+    });
+    if (recentFromIp >= 5) return err('Too many demo requests from this connection. Please try again tomorrow.', 429);
+  }
+
+  // One login email must identify one SafarOS user. Never overwrite an existing account.
+  const existingUser = await db.collection('users').findOne({ email }, { projection: { _id: 0, id: 1 } });
+  if (existingUser) return err('This email already has a SafarOS account. Please sign in or use a different email for the demo.', 409);
+
+  const password = crypto.randomBytes(12).toString('base64url');
+  const agencyId = uuidv4();
+  const userId = uuidv4();
+  const requestId = uuidv4();
+  const expiresAt = new Date(nowDate.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString();
+  const slugBase = agencyName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 32) || 'demo-agency';
+  const slug = `${slugBase}-${agencyId.slice(0, 8)}`;
+  const plan = 'trial';
+  const teamSize = EARLY_ACCESS_TEAM_SIZES.includes(String(body.teamSize || '')) ? String(body.teamSize) : '';
+  const interestedPlan = EARLY_ACCESS_PLANS.includes(String(body.interestedPlan || '')) ? String(body.interestedPlan) : 'not_sure';
+
+  const agency = {
+    id: agencyId, name: agencyName, slug, plan, status: 'active',
+    isDemo: true, demoExpiresAt: expiresAt,
+    createdAt: now, updatedAt: now,
+  };
+  const user = {
+    id: userId, agencyId, name, email,
+    passwordHash: await hashPassword(password), role: 'owner', status: 'active',
+    isDemo: true, createdAt: now, updatedAt: now,
+  };
+  const lead = {
+    id: requestId, name, email,
+    phone: str(body.phone, 40).trim(), agencyName,
+    city: str(body.city, 120).trim(), teamSize, interestedPlan,
+    message: str(body.message, 2000).trim(),
+    status: 'new', source: 'demo_request', ip,
+    demoAgencyId: agencyId, demoExpiresAt: expiresAt,
+    emailStatus: 'pending', createdAt: now, updatedAt: now,
+  };
+
+  let agencyCreated = false;
+  let userCreated = false;
+  try {
+    await db.collection('agencies').insertOne(agency);
+    agencyCreated = true;
+    await db.collection('users').insertOne(user);
+    userCreated = true;
+    await db.collection('earlyAccessRequests').insertOne(lead);
+
+    const safeName = escapeHtml(name);
+    const safeAgency = escapeHtml(agencyName);
+    const loginUrl = `${baseUrl}/login`;
+    const expiryLabel = new Date(expiresAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+    const html = emailLayout('Your SafarOS demo account is ready', `
+      <p style="line-height:1.6">Hello ${safeName}, your personal demo workspace for <b>${safeAgency}</b> is ready.</p>
+      <div style="margin:20px 0;padding:18px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0">
+        <p style="margin:0 0 10px"><b>Login email</b><br />${escapeHtml(email)}</p>
+        <p style="margin:0"><b>Temporary password</b><br /><span style="font-family:monospace;font-size:16px">${escapeHtml(password)}</span></p>
+      </div>
+      <p style="margin:0 0 18px">Your demo access expires on <b>${escapeHtml(expiryLabel)}</b> (7 days from creation).</p>
+      <p><a href="${loginUrl}" style="display:inline-block;padding:12px 20px;border-radius:999px;background:#4f46e5;color:#fff;text-decoration:none;font-weight:700">Open SafarOS</a></p>
+      <p style="font-size:12px;color:#64748b">For your security, change this password after your first sign-in. This demo workspace is separate from other agencies.</p>
+    `);
+    const sent = await sendEmail(db, {
+      to: email,
+      subject: 'Your SafarOS demo login details',
+      html,
+      text: `Hello ${name}, your SafarOS demo workspace is ready. Login: ${loginUrl} | Email: ${email} | Temporary password: ${password} | Access expires: ${expiryLabel}. Please change your password after signing in.`,
+    });
+    if (!sent.ok) {
+      await db.collection('earlyAccessRequests').updateOne({ id: requestId }, { $set: { emailStatus: 'failed', emailError: sent.error || 'Email delivery failed', updatedAt: new Date().toISOString() } });
+      throw new Error(sent.error || 'Could not send the demo email. Please try again.');
+    }
+    await db.collection('earlyAccessRequests').updateOne({ id: requestId }, { $set: { emailStatus: 'sent', emailSentAt: new Date().toISOString(), updatedAt: new Date().toISOString() } });
+    return json({ ok: true, message: 'Your demo account is ready. Check your inbox for the login details.', expiresAt }, 201);
+  } catch (e) {
+    // Roll back provisioned access if the credential email could not be delivered.
+    if (userCreated) await db.collection('users').deleteOne({ id: userId }).catch(() => {});
+    if (agencyCreated) await db.collection('agencies').deleteOne({ id: agencyId }).catch(() => {});
+    if (e?.message?.includes('duplicate key')) return err('A SafarOS account already exists for this email. Please sign in or use another email.', 409);
+    console.error('[safaros] demo request failed:', e?.message || 'unknown error');
+    return err('We could not create and email your demo account right now. Please try again shortly.', 502);
+  }
+}
 
 // Test a provider's live connectivity using resolved (decrypted/env) values.
 // Returns { ok, message }. Secrets are NEVER included in the message.
@@ -4200,7 +4272,7 @@ export async function POST(request, context) {
     }
 
     // ---- Landing page early-access / contact form (public, no auth) ----
-    if (path === '/early-access') return earlyAccessSubmit(db, await readBody(request));
+    if (path === '/early-access') return earlyAccessSubmit(db, await readBody(request), request);
 
     // ---- Supplier Discovery (K1): save a discovered business into the EXISTING suppliers collection ----
     if (path === '/discovery/save') {
@@ -4469,9 +4541,10 @@ export async function POST(request, context) {
       if (!user || !(await verifyPassword(password, user.passwordHash))) return err('invalid credentials', 401);
       // Platform-level suspension (set by Super Admin) locks a user/agency out. Absent/active status passes.
       if (user.status === 'suspended') return err('Your account has been suspended. Please contact support.', 403);
-      const agencyDoc = await db.collection('agencies').findOne({ id: user.agencyId }, { projection: { _id: 0, status: 1 } });
+      const agencyDoc = await db.collection('agencies').findOne({ id: user.agencyId }, { projection: { _id: 0, status: 1, isDemo: 1, demoExpiresAt: 1 } });
       if (agencyDoc && (agencyDoc.status === 'suspended' || agencyDoc.status === 'deleted')) return err('This agency workspace is not active. Please contact SafarOS support.', 403);
-      const token = signSession({ userId: user.id, agencyId: user.agencyId, role: user.role });
+      if (agencyDoc?.isDemo && agencyDoc.demoExpiresAt && new Date(agencyDoc.demoExpiresAt).getTime() <= Date.now()) return err('This SafarOS demo has expired. Please request a fresh demo from our website.', 403);
+      const token = signSession({ userId: user.id, agencyId: user.agencyId, role: user.role, ...(agencyDoc?.isDemo ? { demo: true, demoExpiresAt: agencyDoc.demoExpiresAt } : {}) });
       const res = json({ ok: true });
       return setSessionCookie(res, token);
     }
