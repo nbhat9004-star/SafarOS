@@ -47,110 +47,39 @@ function SectionHead({ eyebrow, title, sub, dark = false }) {
 }
 
 /* ---------------------------------------------------- header */
-const NAV = [['Demo', 'demo'], ['Features', 'features'], ['Pricing', 'pricing'], ['Early access', 'early-access'], ['FAQ','/faq'], ['Contact us','/contact'], ['Privacy','/privacy-policy']];
-const NAV_AR = [['العرض التوضيحي','demo'],['المميزات','features'],['الأسعار','pricing'],['التسجيل المبكر','early-access'],['الأسئلة الشائعة','/faq'],['اتصل بنا','/contact'],['الخصوصية','/privacy-policy']];
-
+const WHATSAPP_NUMBER = '918899046675';
+const whatsappUrl = (message) => `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
 function Header() {
-  const { locale } = useLocalization();
-  const isArabic = locale === 'ar';
-  const [scrolled, setScrolled] = useState(false);
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 16);
-    onScroll(); window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-  const go = (id) => { setOpen(false); if (id.startsWith('/')) { window.location.href = id; return; } scrollToId(id); };
-
-  return (
-    <>
-      <header className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${scrolled ? 'border-b border-white/10 bg-slate-950/90 backdrop-blur-xl' : 'bg-transparent'}`}>
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
-          <a href="/" className="flex items-center gap-2 text-white" data-testid="nav-logo">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-400 to-violet-600 shadow-lg shadow-indigo-900/40"><Layers className="h-4 w-4" /></span>
-            <span className="text-base font-bold tracking-tight">SafarOS</span>
-          </a>
-          <nav className="hidden items-center gap-1 md:flex">
-            {(isArabic ? NAV_AR : NAV).map(([label, id]) => (
-              <button key={id} onClick={() => go(id)} data-testid={`nav-${id}`} className="rounded-full px-3.5 py-1.5 text-sm font-medium text-white/70 transition-colors hover:text-white">{label}</button>
-            ))}
-          </nav>
-          <div className="hidden items-center gap-2 md:flex">
-            <a href="/login" data-testid="nav-signin" className="px-3 py-1.5 text-sm font-semibold text-white/85 hover:text-white">{isArabic?'تسجيل الدخول':'Sign in'}</a>
-            <button onClick={() => go('early-access')} data-testid="nav-cta" className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 px-4 py-2 text-sm font-semibold text-slate-950 shadow-lg shadow-orange-900/30 transition hover:brightness-110">
-              {isArabic ? 'احصل على وصول مبكر' : 'Get early access'} <ArrowRight className="h-4 w-4" />
-            </button>
-          </div>
-          <button onClick={() => setOpen(true)} data-testid="nav-menu" className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 text-sm font-medium text-white md:hidden" aria-label="Open menu">
-            {isArabic?'القائمة':'Menu'} <Menu className="h-4 w-4" />
-          </button>
-        </div>
-      </header>
-
-      <AnimatePresence>
-        {open && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-[60] flex flex-col bg-slate-950 md:hidden">
-            <div className="flex h-16 items-center justify-between border-b border-white/10 px-4">
-              <span className="flex items-center gap-2 text-white"><Layers className="h-5 w-5" /><span className="font-bold">SafarOS</span></span>
-              <button onClick={() => setOpen(false)} className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 text-white" aria-label="Close menu"><X className="h-5 w-5" /></button>
-            </div>
-            <div className="flex-1 space-y-1 px-5 py-6">
-              {(isArabic ? NAV_AR : NAV).map(([label, id]) => (
-                <button key={id} onClick={() => go(id)} className="block w-full rounded-xl px-3 py-3 text-left text-lg font-medium text-white/90 hover:bg-white/5">{label}</button>
-              ))}
-            </div>
-            <div className="border-t border-white/10 p-5">
-              <button onClick={() => go('early-access')} className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 py-3 text-sm font-semibold text-slate-950">{isArabic?'احصل على وصول مبكر':'Get early access'} <ArrowRight className="h-4 w-4" /></button>
-              <a href="/login" className="mt-2 block py-2 text-center text-sm font-medium text-white/60">{isArabic?'تسجيل الدخول':'Sign in'}</a>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </>
-  );
+  return <header className="absolute inset-x-0 top-0 z-50 px-6 py-7"><div className="mx-auto flex max-w-7xl justify-center sm:justify-start"><a href="/" className="flex items-center gap-2.5 text-slate-950"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-teal-600 text-white"><Globe className="h-5 w-5" /></span><span className="text-2xl font-bold tracking-tight">SafarOS</span></a></div></header>;
 }
 
 /* ---------------------------------------------------- hero */
 function Hero() {
-  const { locale, currency } = useLocalization();
-  const isArabic = locale === 'ar';
-  return (
-    <section className="relative overflow-hidden bg-slate-950">
-      <img src={IMG.hero} alt="Desert dunes at golden hour" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" />
-      <div className="absolute inset-0 bg-gradient-to-b from-slate-950/60 via-slate-950/35 to-slate-950" />
-      <div className="absolute inset-0 bg-gradient-to-tr from-indigo-950/50 via-transparent to-orange-900/20" />
-      <div className="relative z-10 mx-auto max-w-4xl px-6 pb-24 pt-36 text-center sm:pb-32 sm:pt-44">
-        <motion.span initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: EASE }}
-          className="so-glass inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium text-white/85">
-          <span className="h-1.5 w-1.5 rounded-full bg-amber-400" /> {isArabic ? 'برنامج لوكالات السفر ومنظمي الرحلات' : 'Software for travel agencies & tour operators'}
-        </motion.span>
-        <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.12, duration: 0.8, ease: EASE }}
-          className="mx-auto mt-6 max-w-3xl text-balance text-4xl font-bold leading-[1.06] tracking-tight text-white sm:text-6xl" data-testid="hero-title">
-          {isArabic ? <>أدر وكالة السفر بالكامل <span className={WARM}>من مكان واحد.</span></> : <>Run your whole travel agency <span className={WARM}>from one place.</span></>}
-        </motion.h1>
-        <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25, duration: 0.7, ease: EASE }}
-          className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-white/75 sm:text-lg">
-          {isArabic ? 'الاستفسارات والعروض وخطط الرحلات والحجوزات والسائقون والمدفوعات — يساعدك SafarOS على إدارة كل رحلة من أول اتصال حتى الوصول.' : 'Enquiries, quotes, itineraries, bookings, drivers and payments — SafarOS keeps every trip moving, from the first call to the last drop-off.'}
-        </motion.p>
-        <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.38, duration: 0.7, ease: EASE }}
-          className="mt-9 flex flex-wrap items-center justify-center gap-3">
-          <button onClick={() => scrollToId('demo')} data-testid="hero-demo-btn" className="group inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-semibold text-slate-900 transition hover:bg-white/90">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-600 text-white"><Play className="h-3 w-3 fill-current" /></span> {isArabic ? 'شاهد العرض التوضيحي' : 'Watch the demo'}
-          </button>
-          <button onClick={() => scrollToId('early-access')} data-testid="hero-cta-btn" className="group inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 px-5 py-3 text-sm font-semibold text-slate-950 shadow-[0_10px_40px_rgba(251,146,60,0.35)] transition hover:brightness-110">
-            {isArabic ? 'احصل على وصول مبكر' : 'Get early access'} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-          </button>
-        </motion.div>
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.6, duration: 0.8 }}
-          className="mx-auto mt-10 flex max-w-xl flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-white/60">
-          {(isArabic ? ['تجربة مجانية لمدة 14 يوماً', `الأسعار بعملة ${currency}`, 'يعمل على الهاتف والكمبيوتر'] : ['14-day free trial', `Prices in ${currency}`, 'Works on phone & laptop']).map((t) => (
-            <span key={t} className="flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-amber-400" />{t}</span>
-          ))}
-        </motion.div>
+  const { locale } = useLocalization(); const ar = locale === 'ar';
+  return <section className="relative isolate flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_15%_15%,#e8efff_0%,transparent_42%),radial-gradient(ellipse_at_85%_8%,#e3f6f2_0%,transparent_38%),linear-gradient(180deg,#f8fafc_0%,#fff_72%)] px-5 pb-16 pt-28 text-center sm:px-8 sm:pt-32">
+    <div className="pointer-events-none absolute -left-32 top-1/4 h-80 w-80 rounded-full bg-blue-200/40 blur-3xl"/><div className="pointer-events-none absolute -right-28 bottom-1/4 h-80 w-80 rounded-full bg-teal-200/40 blur-3xl"/>
+    <div className="relative z-10 mx-auto flex max-w-5xl flex-col items-center">
+      <span className="rounded-full border border-blue-100 bg-blue-50/80 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-blue-700">{ar?'صُمم لمن يصنعون تجارب السفر':'Built for the people who make the world travel'}</span>
+      <h1 className="mt-7 max-w-4xl text-balance text-4xl font-bold leading-tight tracking-tight text-slate-950 sm:text-6xl lg:text-7xl" data-testid="hero-title">{ar?<>أعمال السفر بالكامل. <span className="bg-gradient-to-r from-blue-700 to-teal-600 bg-clip-text text-transparent">في نظام تشغيل ذكي واحد.</span></>:<>Your Entire Travel Business. <span className="bg-gradient-to-r from-blue-700 to-teal-600 bg-clip-text text-transparent">One Intelligent Operating System.</span></>}</h1>
+      <p className="mt-6 max-w-3xl text-base leading-8 text-slate-600 sm:text-xl">{ar?'يجمع SafarOS العمليات والحجوزات والعملاء والفريق والتواصل ورؤى الأعمال في منصة واحدة.':'Stop managing your travel business across disconnected tools, spreadsheets and conversations. SafarOS brings your operations, bookings, teams, customers, communication and business intelligence together in one powerful platform.'}</p>
+      <div className="mt-9 flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
+        <a href={whatsappUrl('Hello SafarOS Team, I am interested in booking a personal demo of SafarOS. Please share the available slots.')} target="_blank" rel="noopener noreferrer" data-testid="hero-demo-btn" className="group inline-flex items-center justify-center gap-2 rounded-xl bg-slate-950 px-7 py-4 text-base font-semibold text-white shadow-xl transition hover:-translate-y-0.5 hover:bg-slate-800">{ar?'احجز عرضاً شخصياً':'Book a Personal Demo'} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1"/></a>
+        <button onClick={()=>scrollToId('platform-overview')} className="rounded-xl border border-slate-200 bg-white px-7 py-4 font-semibold text-slate-900 shadow-sm hover:bg-slate-50">{ar?'استكشف المنصة':'Explore the Platform'}</button>
       </div>
-    </section>
-  );
+    </div>
+    <div className="relative z-10 mt-16 w-full max-w-6xl"><div className="rounded-2xl border border-white/80 bg-white/80 p-2 shadow-[0_30px_100px_-35px_rgba(30,64,175,.28)] backdrop-blur-xl sm:p-4">
+      <div className="flex h-11 items-center gap-2 rounded-t-xl border-b border-slate-100 bg-white px-4"><i className="h-2.5 w-2.5 rounded-full bg-rose-400"/><i className="h-2.5 w-2.5 rounded-full bg-amber-400"/><i className="h-2.5 w-2.5 rounded-full bg-emerald-400"/><span className="mx-auto rounded bg-slate-50 px-4 py-1 text-[10px] text-slate-400">app.safaros.com</span></div>
+      <div className="grid min-h-[300px] overflow-hidden rounded-b-xl bg-slate-50 text-left sm:grid-cols-[165px_1fr]"><aside className="hidden border-r border-slate-100 bg-white p-4 sm:block"><b className="mb-6 block text-xs text-slate-800">SafarOS Workspace</b>{['Overview','Leads & CRM','Bookings','Team','Reports'].map((x,i)=><div key={x} className={`mb-2 rounded-lg px-3 py-2 text-xs ${i===0?'bg-blue-50 font-semibold text-blue-700':'text-slate-400'}`}>{x}</div>)}</aside>
+      <div className="min-w-0 p-4 sm:p-6"><div className="mb-5 flex items-center justify-between"><div><p className="text-xs text-slate-400">Good morning</p><h3 className="text-xl font-bold text-slate-900">Business overview</h3></div><span className="rounded-lg border bg-white px-3 py-2 text-[10px] text-slate-500">Last 30 days</span></div><div className="grid grid-cols-2 gap-3 md:grid-cols-4">{[['Revenue','₹4,82,500'],['Active bookings','48'],['New enquiries','126'],['Team members','12']].map(([a,b])=><div key={a} className="rounded-xl border border-slate-100 bg-white p-3 shadow-sm sm:p-4"><p className="text-xs text-slate-400">{a}</p><p className="mt-2 text-xl font-bold text-slate-900 sm:text-2xl">{b}</p><p className="mt-1 text-[10px] text-emerald-600">↗ Growing</p></div>)}</div><div className="mt-4 grid gap-3 md:grid-cols-[1.5fr_1fr]"><div className="rounded-xl border border-slate-100 bg-white p-4"><b className="text-xs text-slate-700">Booking performance</b><div className="mt-4 flex h-28 items-end gap-2">{[35,52,43,70,58,88,66,96,73,82,61,100].map((h,i)=><span key={i} style={{height:h+'%'}} className={`flex-1 rounded-t-sm ${i===11?'bg-blue-600':'bg-blue-100'}`}/>)}</div></div><div className="rounded-xl border border-slate-100 bg-white p-4"><b className="text-xs text-slate-700">Recent activity</b>{['New enquiry received','Booking confirmed','Payment recorded'].map(x=><p key={x} className="mt-4 border-b border-slate-50 pb-2 text-xs text-slate-600">{x}</p>)}</div></div></div></div>
+    </div><p className="mt-3 text-[10px] text-slate-400">Illustrative product preview · Sample data</p></div>
+  </section>;
+}
+
+/* ---------------------------------------------------- problem overview */
+function ProblemOverview() {
+ const {locale}=useLocalization(); const ar=locale==='ar';
+ const cards=[[Layers,'Disconnected Operations','Bookings, customers, staff and finances scattered across multiple platforms.'],[Clock,'Manual Booking Management','Time-consuming processes, missed updates and unnecessary admin work.'],[MessageCircle,'Communication Chaos','Important customer conversations spread across personal WhatsApp accounts.'],[Wallet,'Limited Business Visibility','Without a central dashboard, understanding performance becomes difficult.'],[Users,'Team Coordination Challenges','Managing agents, employees and daily responsibilities should be simple.'],[ArrowRight,'Lost Growth Opportunities','Without proper systems, scaling operations and customer experience becomes harder.']];
+ return <section id="platform-overview" className="so-section bg-white px-6 py-20 sm:py-24"><div className="mx-auto max-w-7xl"><SectionHead eyebrow={ar?'التحديات':'The challenge'} title={ar?'أعمالك في السفر تطورت. أدواتك لم تتطور.':'Your Travel Business Has Grown. Your Tools Haven’t.'} sub={ar?'إدارة وكالة سفر نامية لا ينبغي أن تعني التنقل بين عشرات التطبيقات وملاحقة التحديثات يدوياً.':'Managing a growing travel business shouldn’t mean switching between dozens of applications, chasing updates and manually coordinating every booking.'}/><div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{cards.map(([Icon,t,d],i)=><Reveal key={t} delay={i*.04}><article className="so-lift h-full rounded-2xl border border-slate-100 bg-slate-50 p-6 hover:border-blue-100 hover:bg-white hover:shadow-xl"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600"><Icon className="h-5 w-5"/></span><h3 className="mt-5 text-lg font-bold text-slate-900">{ar?['عمليات متفرقة','إدارة الحجوزات يدوياً','فوضى التواصل','رؤية محدودة للأعمال','تحديات تنسيق الفريق','فرص نمو ضائعة'][i]:t}</h3><p className="mt-2 text-sm leading-6 text-slate-600">{d}</p></article></Reveal>)}</div><div className="mt-12 text-center"><p className="text-xl font-bold text-slate-900 sm:text-2xl">Your business deserves better than disconnected tools. <span className="bg-gradient-to-r from-blue-700 to-teal-600 bg-clip-text text-transparent">It deserves SafarOS.</span></p><button onClick={()=>scrollToId('features')} className="mt-6 rounded-xl bg-slate-100 px-6 py-3 font-semibold text-slate-900 hover:bg-slate-200">Discover a Better Way <ArrowRight className="ml-1 inline h-4 w-4"/></button></div></div></section>;
 }
 
 /* ---------------------------------------------------- interactive demo */
@@ -665,26 +594,8 @@ function EarlyAccess({ plan }) {
 
 /* ---------------------------------------------------- footer */
 function Footer() {
-  const { locale } = useLocalization();
-  const isArabic = locale === 'ar';
-  return (
-    <footer className="border-t border-white/10 bg-slate-950 py-10">
-      <div className="mx-auto flex max-w-6xl flex-col items-center gap-5 px-6 text-center sm:flex-row sm:justify-between sm:text-left">
-        <div>
-          <div className="flex items-center justify-center gap-2 text-white sm:justify-start">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-400 to-violet-600"><Layers className="h-3.5 w-3.5" /></span>
-            <span className="font-bold">SafarOS</span>
-          </div>
-          <p className="mt-1.5 text-xs text-white/45">{isArabic?'نظام تشغيل متكامل لشركات السفر.':'The operating system for travel businesses.'}</p>
-        </div>
-        <nav className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm text-white/60">
-          {(isArabic?NAV_AR:NAV).map(([l,id])=><button key={id} onClick={()=>scrollToId(id)} className="hover:text-white">{l}</button>)}
-          <a href="/login" className="hover:text-white">{isArabic?'تسجيل الدخول':'Sign in'}</a>
-        </nav>
-      </div>
-      <div className="mx-auto mt-6 max-w-6xl px-6 text-center text-xs text-white/35 sm:text-left">© {new Date().getFullYear()} SafarOS. All rights reserved.</div>
-    </footer>
-  );
+ const {locale}=useLocalization(); const ar=locale==='ar';
+ return <footer className="border-t border-slate-100 bg-white px-6 py-10"><div className="mx-auto flex max-w-6xl flex-col items-center gap-4 text-center"><a href="/" className="flex items-center gap-2 text-slate-900"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-teal-600 text-white"><Globe className="h-4 w-4"/></span><b>SafarOS</b></a><a href="https://lafqa.com" target="_blank" rel="noopener noreferrer" className="text-sm text-slate-500 hover:text-slate-900">{ar?'بدعم من Lafqa Ventures Pvt. Ltd.':'Powered by Lafqa Ventures Pvt. Ltd.'}</a><div className="flex gap-5 text-xs text-slate-500"><a href="/faq">FAQ</a><a href="/contact">Contact</a><a href="/privacy-policy">Privacy</a></div><p className="text-xs text-slate-400">© {new Date().getFullYear()} SafarOS. All rights reserved.</p></div></footer>;
 }
 
 /* ---------------------------------------------------- page */
@@ -693,14 +604,16 @@ function App() {
   const [plan, setPlan] = useState('');
   const choose = (id) => { setPlan(id); scrollToId('early-access'); };
   return (
-    <main className="so-font overflow-x-hidden bg-slate-950" lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'}>
+    <main className="so-font overflow-x-hidden bg-white" lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'}>
       <Header />
       <Hero />
+      <ProblemOverview />
       <Demo />
       <Features />
       <Pricing onChoose={choose} />
       <EarlyAccess plan={plan} />
       <Footer />
+      <a href={whatsappUrl("Hello SafarOS Team, I would like to learn more about SafarOS.")} target="_blank" rel="noopener noreferrer" aria-label="Contact SafarOS on WhatsApp" data-testid="floating-whatsapp" className="fixed bottom-5 right-5 z-[70] flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-xl transition hover:scale-110"><MessageCircle className="h-7 w-7"/></a>
     </main>
   );
 }
