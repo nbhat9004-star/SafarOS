@@ -2,8 +2,8 @@ import './globals.css'
 import { Providers } from './providers'
 
 export const metadata = {
-  title: 'SafarOS — B2B OS for Travel Agencies',
-  description: 'Multi-tenant SaaS foundation for travel agencies.',
+  title: 'SafarOS — The Operating System for Travel Businesses',
+  description: 'Manage travel bookings, customers, quotations, itineraries and agency operations in one intelligent workspace with SafarOS.',
   manifest: '/manifest.json',
 }
 
