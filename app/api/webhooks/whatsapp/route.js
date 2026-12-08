@@ -65,39 +65,51 @@ export async function POST(request) {
       if (!match) continue;
 
       const requestRef = match[1].toUpperCase();
-      const demoRequest = await db.collection('demoRequests').findOne({ requestRef, status: 'awaiting_whatsapp' });
-      if (!demoRequest) continue;
       const now = new Date();
-      if (new Date(demoRequest.demoExpiresAt).getTime() <= now.getTime()) continue;
-
-      const rawToken = crypto.randomBytes(32).toString('base64url');
-      const expiresAt = new Date(now.getTime() + 15 * 60 * 1000);
-      await db.collection('demoAccessTokens').createIndex({ tokenHash: 1 }, { unique: true, name: 'demo_token_hash_unique' });
-      await db.collection('demoAccessTokens').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0, name: 'demo_token_ttl' });
-      await db.collection('demoAccessTokens').insertOne({
-        tokenHash: hashDemoToken(rawToken),
-        requestRef,
-        agencyId: demoRequest.agencyId,
-        userId: demoRequest.userId,
-        role: 'manager',
-        demoExpiresAt: demoRequest.demoExpiresAt,
-        expiresAt,
-        usedAt: null,
-        createdAt: now,
-      });
-
-      const baseUrl = (process.env.DEMO_APP_BASE_URL || process.env.APP_BASE_URL || process.env.NEXT_PUBLIC_BASE_URL || '').replace(/\/$/, '');
-      if (!baseUrl) throw new Error('DEMO_APP_BASE_URL is not configured.');
-      const link = `${baseUrl}/api/demo/redeem?token=${encodeURIComponent(rawToken)}`;
-      await sendWhatsAppText(
-        process.env.WHATSAPP_PHONE_NUMBER_ID,
-        message.from,
-        `Welcome to SafarOS! Your interactive demo is ready.\n\nOpen your secure demo link (valid for 15 minutes):\n${link}\n\nNo username or password is needed. Your demo workspace is separate from live businesses and expires after 7 days.\n\nHappy exploring! — Team SafarOS`,
+      const demoRequest = await db.collection('demoRequests').findOneAndUpdate(
+        { requestRef, status: 'awaiting_whatsapp', demoExpiresAt: { $gt: now.toISOString() } },
+        { $set: { status: 'processing', whatsappPhone: message.from, processingAt: now.toISOString(), updatedAt: now.toISOString() } },
+        { returnDocument: 'before' },
       );
-      await db.collection('demoRequests').updateOne(
-        { _id: demoRequest._id, status: 'awaiting_whatsapp' },
-        { $set: { status: 'link_sent', whatsappPhone: message.from, linkSentAt: now.toISOString(), updatedAt: now.toISOString() } },
-      );
+      const claimedRequest = demoRequest && demoRequest.value !== undefined ? demoRequest.value : demoRequest;
+      if (!claimedRequest) continue;
+
+      try {
+        const rawToken = crypto.randomBytes(32).toString('base64url');
+        const expiresAt = new Date(now.getTime() + 15 * 60 * 1000);
+        await db.collection('demoAccessTokens').createIndex({ tokenHash: 1 }, { unique: true, name: 'demo_token_hash_unique' });
+        await db.collection('demoAccessTokens').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0, name: 'demo_token_ttl' });
+        await db.collection('demoAccessTokens').insertOne({
+          tokenHash: hashDemoToken(rawToken),
+          requestRef,
+          agencyId: claimedRequest.agencyId,
+          userId: claimedRequest.userId,
+          role: 'demo_viewer',
+          demoExpiresAt: claimedRequest.demoExpiresAt,
+          expiresAt,
+          usedAt: null,
+          createdAt: now,
+        });
+
+        const baseUrl = (process.env.DEMO_APP_BASE_URL || process.env.APP_BASE_URL || process.env.NEXT_PUBLIC_BASE_URL || '').replace(/\\/$/, '');
+        if (!baseUrl) throw new Error('DEMO_APP_BASE_URL is not configured.');
+        const link = `${baseUrl}/api/demo/redeem?token=${encodeURIComponent(rawToken)}`;
+        await sendWhatsAppText(
+          process.env.WHATSAPP_PHONE_NUMBER_ID,
+          message.from,
+          `Welcome to SafarOS! Your interactive demo is ready.\\n\\nOpen your secure demo link (valid for 15 minutes):\\n${link}\\n\\nNo username or password is needed. Your demo workspace is separate from live businesses and expires after 7 days.\\n\\nHappy exploring! — Team SafarOS`,
+        );
+        await db.collection('demoRequests').updateOne(
+          { _id: claimedRequest._id, status: 'processing' },
+          { $set: { status: 'link_sent', linkSentAt: now.toISOString(), updatedAt: now.toISOString() } },
+        );
+      } catch (sendError) {
+        await db.collection('demoRequests').updateOne(
+          { _id: claimedRequest._id, status: 'processing' },
+          { $set: { status: 'awaiting_whatsapp', updatedAt: new Date().toISOString() } },
+        );
+        throw sendError;
+      }
     }
 
     return NextResponse.json({ ok: true });
