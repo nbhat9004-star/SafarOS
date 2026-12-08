@@ -91,13 +91,13 @@ export async function POST(request) {
           createdAt: now,
         });
 
-        const baseUrl = (process.env.DEMO_APP_BASE_URL || process.env.APP_BASE_URL || process.env.NEXT_PUBLIC_BASE_URL || '').replace(/\\/$/, '');
+        const baseUrl = (process.env.DEMO_APP_BASE_URL || process.env.APP_BASE_URL || process.env.NEXT_PUBLIC_BASE_URL || '').replace(/\/$/, '');
         if (!baseUrl) throw new Error('DEMO_APP_BASE_URL is not configured.');
         const link = `${baseUrl}/api/demo/redeem?token=${encodeURIComponent(rawToken)}`;
         await sendWhatsAppText(
           process.env.WHATSAPP_PHONE_NUMBER_ID,
           message.from,
-          `Welcome to SafarOS! Your interactive demo is ready.\\n\\nOpen your secure demo link (valid for 15 minutes):\\n${link}\\n\\nNo username or password is needed. Your demo workspace is separate from live businesses and expires after 7 days.\\n\\nHappy exploring! — Team SafarOS`,
+          `Welcome to SafarOS! Your interactive demo is ready.\n\nOpen your secure demo link (valid for 15 minutes):\n${link}\n\nNo username or password is needed. Your demo workspace is separate from live businesses and expires after 7 days.\n\nHappy exploring! — Team SafarOS`,
         );
         await db.collection('demoRequests').updateOne(
           { _id: claimedRequest._id, status: 'processing' },
