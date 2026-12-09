@@ -255,9 +255,9 @@ const NAV = [
     ],
   },
   {
-    group: 'Communications',
+    group: 'LiveDesk',
     items: [
-      { id: 'comm_inbox', label: 'Inbox', icon: MessageSquare },
+      { id: 'comm_inbox', label: 'Unified Inbox', icon: MessageSquare },
       { id: 'comm_conversations', label: 'Conversations', icon: Contact },
       { id: 'comm_templates', label: 'Templates', icon: FileText },
       { id: 'comm_activity', label: 'Activity', icon: Activity },
@@ -325,7 +325,7 @@ const SECTION_TITLES = {
   fin_receivables: 'Customer Receivables', fin_payables: 'Supplier Payables',
   fin_expenses: 'Expenses', fin_invoices: 'Invoices', fin_reports: 'Reports',
   fin_payments: 'Payments',
-  comm_inbox: 'Communications', comm_conversations: 'Conversations', comm_templates: 'Templates', comm_activity: 'Communication Activity',
+  comm_inbox: 'LiveDesk', comm_conversations: 'Conversations', comm_templates: 'Templates', comm_activity: 'Communication Activity',
   copilot: 'AI Copilot', portal_admin: 'Customer Portal Access',
   marketplace: 'SafarCurated Marketplace', web_dashboard: 'Website', web_settings: 'Website Settings', web_appearance: 'Appearance', web_pages: 'Website Pages', web_seo: 'SEO & Search', web_preview: 'Website Preview',
   an_overview: 'Analytics Overview', an_sales: 'Sales Analytics', an_crm: 'CRM Analytics', an_finance: 'Finance Analytics', an_operations: 'Operations Analytics',
@@ -343,7 +343,7 @@ function sectionGroupOf(id) {
   }
   // prefix groups (fin_, comm_, web_, an_, sub_, int_)
   const pref = String(id).split('_')[0];
-  const map = { fin: 'Finance', comm: 'Communications', web: 'Website', an: 'Analytics', sub: 'Subscription & Billing', int: 'Integrations' };
+  const map = { fin: 'Finance', comm: 'LiveDesk', web: 'Website', an: 'Analytics', sub: 'Subscription & Billing', int: 'Integrations' };
   return map[pref] || 'Workspace';
 }
 
@@ -409,8 +409,8 @@ const MOBILE_NAV = [
     { id: 'fin_dashboard', label: 'Finance Dashboard' }, { id: 'fin_transactions', label: 'Transactions' }, { id: 'fin_receivables', label: 'Customer Receivables' },
     { id: 'fin_payables', label: 'Supplier Payables' }, { id: 'fin_expenses', label: 'Expenses' }, { id: 'fin_invoices', label: 'Invoices' }, { id: 'fin_payments', label: 'Payments' }, { id: 'fin_reports', label: 'Reports' },
   ] },
-  { id: 'communications', label: 'Communications', icon: MessageSquare, items: [
-    { id: 'comm_inbox', label: 'Inbox' }, { id: 'comm_conversations', label: 'Conversations' }, { id: 'comm_templates', label: 'Templates' }, { id: 'comm_activity', label: 'Activity' }, { id: 'portal_admin', label: 'Customer Portal' },
+  { id: 'communications', label: 'LiveDesk', icon: MessageSquare, items: [
+    { id: 'comm_inbox', label: 'Unified Inbox' }, { id: 'comm_conversations', label: 'Conversations' }, { id: 'comm_templates', label: 'Templates' }, { id: 'comm_activity', label: 'Activity' }, { id: 'portal_admin', label: 'Customer Portal' },
   ] },
   { id: 'discover', label: 'Discover', icon: Compass, items: [
     { id: 'discover', label: 'Supplier Discovery' }, { id: 'suppliers', label: 'Saved Suppliers' },
@@ -459,7 +459,7 @@ const DESKTOP_WORKSPACES = [
   ] },
   { id: 'discover', label: 'Discover', icon: Compass, direct: 'discover' },
   { id: 'more', label: 'More', icon: LayoutGrid, subtitle: 'Communications, tools & settings', tiles: [
-    { id: 'comm_inbox', label: 'Communications', desc: 'Inbox, templates & logs', icon: MessageSquare, tone: 'sky' },
+    { id: 'comm_inbox', label: 'LiveDesk', desc: 'Unified inbox, conversations, templates & activity', icon: MessageSquare, tone: 'sky' },
     { id: 'copilot', label: 'AI Copilot', desc: 'Your AI travel assistant', icon: Sparkles, tone: 'violet' },
     { id: 'an_overview', label: 'Analytics', desc: 'Business insights & reports', icon: Gauge, tone: 'emerald' },
     { id: 'travelrules', label: 'Travel Intelligence', desc: 'Rules & surcharges', icon: MapPin, tone: 'violet' },
